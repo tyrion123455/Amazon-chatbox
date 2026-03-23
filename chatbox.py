@@ -28,7 +28,6 @@ body {background-color:#0f1111;}
 
 st.markdown('<div class="header">Amazon AI Support</div>', unsafe_allow_html=True)
 
-# Sidebar
 st.sidebar.title("Customer Tools")
 
 order_id = st.sidebar.text_input("Enter Order ID")
@@ -43,20 +42,17 @@ st.sidebar.subheader("Recommended Products")
 for p in ["Wireless Earbuds", "Smart Watch", "Gaming Mouse"]:
     st.sidebar.write("• " + p)
 
-# Chat memory
 if "messages" not in st.session_state:
     st.session_state.messages = [
         {"role": "assistant", "content": "Hi! I'm Asha. Ask me anything about orders or refunds."}
     ]
 
-# Display chat
 for msg in st.session_state.messages:
     if msg["role"] == "user":
         st.markdown(f'<div class="user-msg">{msg["content"]}</div>', unsafe_allow_html=True)
     else:
         st.markdown(f'<div class="bot-msg">{msg["content"]}</div>', unsafe_allow_html=True)
 
-# Input
 prompt = st.chat_input("Ask about orders, refunds, delivery...")
 
 if prompt:
@@ -81,7 +77,11 @@ if prompt:
         )
 
         data = response.json()
-        reply = data["choices"][0]["message"]["content"]
+
+        if "choices" in data:
+            reply = data["choices"][0]["message"]["content"]
+        else:
+            reply = str(data)
 
     except Exception as e:
         reply = f"Error: {str(e)}"
@@ -91,7 +91,10 @@ if prompt:
 
     for char in reply:
         full_text += char
-        placeholder.markdown(f'<div class="bot-msg">{full_text}</div>', unsafe_allow_html=True)
+        placeholder.markdown(
+            f'<div class="bot-msg">{full_text}</div>',
+            unsafe_allow_html=True
+        )
         time.sleep(0.005)
 
     st.session_state.messages.append({"role": "assistant", "content": reply})
