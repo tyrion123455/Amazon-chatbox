@@ -3,26 +3,30 @@ import requests
 import time
 import random
 
-OLLAMA_URL = "http://127.0.0.1:11434/api/generate"
+# 🔑 OpenAI API
+API_URL = "https://api.openai.com/v1/chat/completions"
+API_KEY = st.secrets["OPENAI_API_KEY"]
 
-SYSTEM_PROMPT = """You are Asha, an AI support assistant for an Amazon-like store.
+# Bot behavior
+SYSTEM_PROMPT = """You are Asha, an AI support assistant for an Amazon-like e-commerce store.
 
-- Help with orders, refunds, returns, payments
+- Help with orders, refunds, returns, and payments
 - Keep replies under 2 sentences
-- Be friendly and professional
+- Be friendly, professional, and helpful
 
 Policies:
 - Delivery: 3-7 days
-- Returns: 7 days
-- Refunds: 5-7 days
-- COD under Rs.5000
+- Returns: 7-day return policy
+- Refunds: 5-7 business days
+- COD available under Rs.5000
 
 Always end with: Is there anything else I can help you with?
 """
 
+# 🌐 Page setup
 st.set_page_config(page_title="Amazon AI Support", layout="wide")
 
-# 🌟 UI
+# 🎨 UI styling
 st.markdown("""
 <style>
 body {background-color:#0f1111;}
@@ -34,10 +38,9 @@ body {background-color:#0f1111;}
 
 st.markdown('<div class="header">Amazon AI Support</div>', unsafe_allow_html=True)
 
-# 🛒 Sidebar features
+# 🛒 Sidebar tools
 st.sidebar.title("Customer Tools")
 
-# Track order
 order_id = st.sidebar.text_input("Enter Order ID")
 if st.sidebar.button("Track Order"):
     if order_id:
@@ -46,46 +49,50 @@ if st.sidebar.button("Track Order"):
     else:
         st.sidebar.warning("Enter Order ID")
 
-# ⭐ Product suggestions
 st.sidebar.subheader("Recommended Products")
 products = ["Wireless Earbuds", "Smart Watch", "Gaming Mouse", "Bluetooth Speaker"]
 for p in products:
     st.sidebar.write("• " + p)
 
-# Chat memory
+# 💬 Chat memory
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
-# Show messages
+# 📩 Show messages
 for msg in st.session_state.messages:
     if msg["role"] == "user":
         st.markdown(f'<div class="user-msg">{msg["content"]}</div>', unsafe_allow_html=True)
     else:
         st.markdown(f'<div class="bot-msg">{msg["content"]}</div>', unsafe_allow_html=True)
 
-# Chat input
+# 🧠 Chat input
 prompt = st.chat_input("Ask about orders, refunds, delivery...")
 
 if prompt:
+    # Show user message
     st.session_state.messages.append({"role": "user", "content": prompt})
     st.markdown(f'<div class="user-msg">{prompt}</div>', unsafe_allow_html=True)
 
-    # Call AI
+    # 🔥 Call AI
     try:
         response = requests.post(
-            OLLAMA_URL,
-            json={
-                "model": "phi3:mini",
-                "prompt": prompt,
-                "system": SYSTEM_PROMPT,
-                "stream": False,
-                "options": {"num_predict": 80}
+            API_URL,
+            headers={
+                "Authorization": f"Bearer {API_KEY}",
+                "Content-Type": "application/json"
             },
-            timeout=60
+            json={
+                "model": "gpt-4o-mini",
+                "messages": [
+                    {"role": "system", "content": SYSTEM_PROMPT},
+                    {"role": "user", "content": prompt}
+                ]
+            }
         )
-        reply = response.json()["response"]
+        reply = response.json()["choices"][0]["message"]["content"]
+
     except:
-        reply = "Please contact support for further help."
+        reply = "Sorry, something went wrong. Please contact support."
 
     # ✨ Typing animation
     placeholder = st.empty()
